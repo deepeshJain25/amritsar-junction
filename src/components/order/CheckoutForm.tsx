@@ -125,6 +125,14 @@ export default function CheckoutForm({ phone, phoneHref, apiUrl, restaurantId }:
     if (cart.count()) track('checkout_started', { value: cart.subtotal() / 100 });
   }, []);
 
+  // Opening and closing time can pass while checkout is open: re-check the hours every 30 seconds, so the page
+  // switches between the form and the "we're closed" panel by itself.
+  const [, setIsOpen] = useState(() => orderingStatus().open);
+  useEffect(() => {
+    const t = setInterval(() => setIsOpen(orderingStatus().open), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
   // A card payment that went through but never reached the kitchen is finished first, before anything else.
   const pending = getPending();
   if (pending && pending.cartId === c.cartId) return <Unfinished sf={sf} pending={pending} phone={phone} phoneHref={phoneHref} />;

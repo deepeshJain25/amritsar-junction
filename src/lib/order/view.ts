@@ -59,7 +59,7 @@ export function mountCartView(root: HTMLElement, opts: CartViewOptions = {}) {
         (l.variantLabels.length > 0 || l.note) && h('p', { class: 'cart-line__meta text-body-sm' }, [...l.variantLabels, l.note && `“${l.note}”`].filter(Boolean).join(' · ')),
         h('p', { class: 'cart-line__unit text-body-sm text-tabular' }, `${money(l.unitPrice)} each`),
       ),
-      stepper({ name: l.name, qty: l.qty, id: l.key, max: ordering.maxQtyPerLine, small: true, onDec: () => cart.setQty(l.key, l.qty - 1), onInc: () => cart.setQty(l.key, l.qty + 1) }),
+      stepper({ name: l.name, qty: l.qty, id: l.key, max: ordering.maxQtyPerLine, small: true, onDec: () => cart.setQty(l.key, l.qty - 1), onInc: () => (orderingStatus().open ? cart.setQty(l.key, l.qty + 1) : closed.scrollIntoView({ block: 'nearest' })) }),
       h('p', { class: 'cart-line__total text-tabular' }, money(l.unitPrice * l.qty)),
       h('button', { type: 'button', class: 'cart-line__remove', 'data-focus': `rm:${l.key}`, 'aria-label': `Remove ${l.name} from basket`, onClick: () => cart.remove(l.key) }, h('span', { 'aria-hidden': 'true' }, '×')),
     );
@@ -87,6 +87,13 @@ export function mountCartView(root: HTMLElement, opts: CartViewOptions = {}) {
 
   render(cart.getCart());
   const off = cart.subscribe(render);
+  // Opening and closing time can pass while the basket is open: re-check the hours every 30 seconds.
+  let wasOpen = orderingStatus().open;
+  const clock = setInterval(() => {
+    const open = orderingStatus().open;
+    if (open !== wasOpen) render(cart.getCart());
+    wasOpen = open;
+  }, 30_000);
 
   // Prices can change between visits: bring the basket up to today's menu and say what changed.
   cart
@@ -101,5 +108,8 @@ export function mountCartView(root: HTMLElement, opts: CartViewOptions = {}) {
       /* offline: the server reprices at checkout anyway */
     });
 
-  return () => off();
+  return () => {
+    off();
+    clearInterval(clock);
+  };
 }
