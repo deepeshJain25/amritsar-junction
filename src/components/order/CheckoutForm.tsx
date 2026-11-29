@@ -8,7 +8,7 @@ import { fieldError, formatAddress, priceOrder, type IntentRequest } from '../..
 import { money } from '../../lib/order/catalog';
 import * as cart from '../../lib/order/cart';
 import { clearPending, getPending, savePending, saveReceipt, type Pending } from '../../lib/order/receipt';
-import { slotsFor, type Slot } from '../../lib/order/slots';
+import { orderingStatus, slotsFor, type Slot } from '../../lib/order/slots';
 import * as pos from '../../lib/order/storefront';
 import { track } from '../../lib/order/track';
 
@@ -138,6 +138,21 @@ export default function CheckoutForm({ phone, phoneHref, apiUrl, restaurantId }:
       </div>
     );
   }
+  // Outside online ordering hours: keep the basket, say when we open, and take no payment.
+  const status = orderingStatus();
+  if (!status.open) {
+    return (
+      <div className="checkout__unfinished" role="status">
+        <p className="eyebrow text-meta">We're closed right now</p>
+        <h2 className="text-heading-lg">Online ordering opens {status.opens}</h2>
+        <p className="text-body">Your basket is saved. Come back then and you can pay and choose a pickup time. To order now, call us on <a href={phoneHref}>{phone}</a>.</p>
+        <div className="btn-row">
+          <a className="btn btn--secondary" href="/menu/">Back to the menu</a>
+          <a className="btn btn--tertiary" href={phoneHref}>Call {phone}</a>
+        </div>
+      </div>
+    );
+  }
   if (!config) return <p className="text-body checkout__loading">Loading checkout…</p>;
 
   const props = { c, config, sf, phone, phoneHref, notice };
@@ -226,6 +241,11 @@ function CheckoutInner({ c, config, sf, phone, phoneHref, notice, stripe, elemen
       document.getElementById(`co-${Object.keys(found)[0] ?? 'slot'}`)?.focus();
       return;
     }
+    const status = orderingStatus();
+    if (!status.open) {
+      setErrors({ pay: status.message });
+      return;
+    }
     if (!stripeCard.complete) {
       setErrors({ pay: stripeCard.error ?? 'Enter your card details.' });
       elements?.getElement(CardElement)?.focus();
@@ -294,7 +314,6 @@ function CheckoutInner({ c, config, sf, phone, phoneHref, notice, stripe, elemen
   if (stuck) return <Unfinished sf={sf} pending={stuck} phone={phone} phoneHref={phoneHref} />;
 
   const byDay = slots.reduce<Record<string, Slot[]>>((acc, s) => ((acc[s.day] ??= []).push(s), acc), {});
-  const closedNow = slots[0] && slots[0].day !== 'Today';
 
   return (
     <form className="checkout" onSubmit={pay} noValidate>
@@ -325,7 +344,6 @@ function CheckoutInner({ c, config, sf, phone, phoneHref, notice, stripe, elemen
         {!ordering.delivery.enabled && <p className="checkout__hint text-body-sm" id="co-type">Pickup only, from our door at {site.address}. We don't deliver yet.</p>}
         {errors.type && <p className="field__error" role="alert">{errors.type}</p>}
         {belowMinimum && <p className="checkout__hint text-body-sm">Delivery starts at {money(ordering.delivery.minCents)} of food. Add {money(ordering.delivery.minCents - subtotal)} more, or choose pickup.</p>}
-        {closedNow && <p className="checkout__hint text-body-sm">We're closed right now. Your order will be ready at {slots[0].time} {slots[0].day.toLowerCase()}.</p>}
 
         <div className="form-grid checkout__where">
           {f.type === 'delivery' && (

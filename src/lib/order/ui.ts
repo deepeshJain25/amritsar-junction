@@ -4,6 +4,7 @@ import { ordering } from '../../content/ordering';
 import { money, type VariantGroup } from './catalog';
 import * as cart from './cart';
 import { h, isDesktop, rerender, stepper } from './dom';
+import { orderingStatus } from './slots';
 import { track } from './track';
 import { mountCartView } from './view';
 
@@ -89,6 +90,16 @@ function showToast(text: string) {
   toastTimer = setTimeout(hideToast, 4000);
 }
 
+/** Outside online ordering hours: a gentle note in the toast instead of adding to the basket. */
+function showClosed(message: string) {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.replaceChildren(h('span', { class: 'order-toast__closed' }, message));
+  toast.classList.add('is-shown');
+  toastTimer = setTimeout(hideToast, 6000);
+  track('cart_add_closed', {});
+}
+
 function added(item: CardItem, labels: string[], qty: number, unitPrice: number) {
   showToast(`${item.name}${labels.length ? ` (${labels.join(', ')})` : ''} added`);
   track('cart_item_added', { sku: item.sku, variant: labels.join(' / ') || undefined, qty, unit_price: unitPrice / 100 });
@@ -150,6 +161,11 @@ function openSheet(item: CardItem, trigger: HTMLElement) {
       onSubmit: (e: Event) => {
         e.preventDefault();
         if (submit.disabled) return;
+        const status = orderingStatus();
+        if (!status.open) {
+          sheet.close();
+          return showClosed(status.message);
+        }
         const labels = chosen as string[];
         const unitPrice = priceOf();
         cart.add({ sku: item.sku, name: item.name, variantLabels: labels, unitPrice, note: note.value.trim() || undefined }, qty);
@@ -177,6 +193,8 @@ sheet?.addEventListener('click', (e) => { if (e.target === sheet) sheet.close();
 const cards = [...document.querySelectorAll<HTMLElement>('[data-order-item]')].map((el) => ({ el, item: JSON.parse(el.dataset.orderItem!) as CardItem }));
 
 function addOne(item: CardItem, trigger: HTMLElement) {
+  const status = orderingStatus();
+  if (!status.open) return showClosed(status.message);
   if (item.variants?.length) return openSheet(item, trigger);
   cart.add({ sku: item.sku, name: item.name, variantLabels: [], unitPrice: item.price });
   added(item, [], 1, item.price);

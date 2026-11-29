@@ -149,6 +149,8 @@
 }
 .order-toast:empty { display: none; }
 .order-toast__short { display: none; }
+/* The closed note wraps over two lines on phones, where the "added" toast stays on one. */
+.order-toast__closed { display: block; max-width: min(36ch, calc(100vw - 4rem)); padding: var(--space-2) var(--space-3); white-space: normal; text-align: center; }
 @media (max-width: 767px) {
   .order-toast { white-space: nowrap; }
   .order-toast__short { display: inline; }
@@ -156,6 +158,7 @@
   .order-toast__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 .order-toast.is-shown { translate: -50% 0; opacity: 1; pointer-events: auto; }
+.order-toast:has(.order-toast__closed) { padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); white-space: normal; }
 .order-toast__link { display: inline-flex; align-items: center; min-height: var(--touch-target); padding-inline: var(--space-4); border-radius: var(--radius-pill); color: var(--ctx-ink); font-weight: var(--weight-medium); white-space: nowrap; }
 .order-toast__link:hover { background: var(--surface-inverse-warm-deep); }
 

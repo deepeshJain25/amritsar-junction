@@ -4,6 +4,7 @@ import { ordering } from '../../content/ordering';
 import { money } from './catalog';
 import * as cart from './cart';
 import { h, rerender, stepper } from './dom';
+import { orderingStatus } from './slots';
 
 export interface CartViewOptions {
   /** Called by "Add more to the order" and the empty-state link; the drawer closes itself, the page goes to the menu. */
@@ -18,6 +19,8 @@ export function mountCartView(root: HTMLElement, opts: CartViewOptions = {}) {
   const totals = h('dl', { class: 'cart__totals' });
   const gst = h('p', { class: 'cart__gst text-body-sm' }, 'Prices include GST.');
   const checkout = h('a', { class: 'btn btn--primary cart__checkout', href: '/checkout/' });
+  // Outside online ordering hours the basket keeps its dishes, but checkout waits until we open.
+  const closed = h('p', { class: 'checkout__hint text-body-sm cart__closed', role: 'status', hidden: true });
   const browse = h('a', { class: 'btn btn--tertiary', href: '/menu/', onClick: (e: Event) => { if (opts.onBrowse) { e.preventDefault(); opts.onBrowse(); } } }, 'Add more to the order');
 
   const full = h(
@@ -28,6 +31,7 @@ export function mountCartView(root: HTMLElement, opts: CartViewOptions = {}) {
     lines,
     h('div', { class: 'field cart__note-field' }, h('label', { class: 'field__label text-meta', for: note.id }, 'Anything else for the kitchen?'), note),
     h('div', { class: 'cart__sums' }, totals, gst),
+    closed,
     h('div', { class: 'cart__actions' }, checkout, browse),
   );
   const empty = h(
@@ -75,6 +79,10 @@ export function mountCartView(root: HTMLElement, opts: CartViewOptions = {}) {
       h('div', { class: 'cart__grand' }, h('dt', {}, 'Total'), h('dd', { class: 'text-tabular' }, money(sub))),
     );
     checkout.textContent = `Checkout · ${money(sub)}`;
+    const status = orderingStatus();
+    closed.hidden = status.open;
+    checkout.style.display = status.open ? '' : 'none';
+    if (!status.open) closed.textContent = status.message;
   }
 
   render(cart.getCart());

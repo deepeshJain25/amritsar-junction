@@ -10,26 +10,27 @@ export interface Suburb {
 export const ordering = {
   timeZone: 'Australia/Sydney',
   /**
-   * Kitchen hours for online orders by weekday, 0 = Sunday: [open, close].
-   * Taken from the opening hours in site.json, which the restaurant still has to confirm.
+   * Online ordering hours by weekday, 0 = Sunday: [open, close], set by the restaurant (30 Nov 2026).
+   * Outside these hours the Add buttons, basket and checkout say we're closed and when we open next.
+   * Sunday's closing time was written as "10:00 to PM"; 11pm is assumed, like the other days.
    */
   hours: {
-    0: [11 * 60, 22 * 60],
-    1: [11 * 60, 22 * 60],
-    2: [11 * 60, 22 * 60],
-    3: [11 * 60, 22 * 60],
-    4: [11 * 60, 22 * 60],
-    5: [11 * 60, 23 * 60],
-    6: [11 * 60, 23 * 60],
+    0: [10 * 60, 23 * 60],
+    1: [15 * 60, 23 * 60],
+    2: [15 * 60, 23 * 60],
+    3: [15 * 60, 23 * 60],
+    4: [12 * 60, 23 * 60],
+    5: [12 * 60, 23 * 60],
+    6: [10 * 60, 23 * 60],
   } as Record<number, [number, number]>,
   /** The earliest pickup is this long after the order is placed. */
   prepMinutes: 20,
   /** Pickup and delivery times are offered in steps of this many minutes. */
   slotMinutes: 15,
-  /** The last slot of the day is this long before closing. */
-  lastSlotBeforeClose: 30,
-  /** How many days ahead, today included, a customer can choose a time. */
-  daysAhead: 2,
+  /** The last pickup slot of the day is this long before ordering closes. */
+  lastSlotBeforeClose: 0,
+  /** How many days ahead, today included, a customer can choose a time. Orders are taken only while open, for today. */
+  daysAhead: 1,
   maxQtyPerLine: 20,
   /** Carts left untouched this long are emptied. */
   cartExpiryDays: 7,

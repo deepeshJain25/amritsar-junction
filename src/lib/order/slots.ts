@@ -59,7 +59,9 @@ export function slotsFor(type: FulfilmentType, now = new Date()): Slot[] {
     const noon = instant(today.y, today.m, today.d + offset, 12 * 60);
     const day = local(noon);
     const [open, close] = ordering.hours[day.weekday] ?? [0, 0];
-    for (let t = open + lead; t <= close - ordering.lastSlotBeforeClose; t += ordering.slotMinutes) {
+    // Slots sit on the quarter hour (3:30, 3:45 …) up to closing, so the last pickup is at closing time.
+    const first = Math.ceil((open + lead) / ordering.slotMinutes) * ordering.slotMinutes;
+    for (let t = first; t <= close - ordering.lastSlotBeforeClose; t += ordering.slotMinutes) {
       const at = instant(day.y, day.m, day.d, t);
       if (at.getTime() < earliest) continue;
       slots.push({ iso: at.toISOString(), time: timeLabel(t), day: dayLabel(offset, at) });
@@ -85,3 +87,27 @@ export function describeSlot(iso: string, now = new Date()): string {
 
 /** The slot's time alone, e.g. "7:15pm". */
 export const slotTime = (iso: string) => timeLabel(local(new Date(iso)).minutes);
+
+/**
+ * Whether online ordering is open right now, in Sydney time: inside today's hours, with a pickup time still
+ * left today. When closed, `opens` says when it opens next: "at 3:00pm today", "tomorrow at 12:00pm" or
+ * "on Saturday at 10:00am".
+ */
+export function orderingStatus(now = new Date()): { open: true } | { open: false; opens: string; message: string } {
+  const today = local(now);
+  const [open, close] = ordering.hours[today.weekday] ?? [0, 0];
+  if (today.minutes >= open && today.minutes < close && slotsFor('pickup', now).length > 0) return { open: true };
+  let opens = '';
+  if (today.minutes < open) opens = `at ${timeLabel(open)} today`;
+  else {
+    for (let offset = 1; offset <= 7 && !opens; offset++) {
+      const noon = instant(today.y, today.m, today.d + offset, 12 * 60);
+      const day = local(noon);
+      const hours = ordering.hours[day.weekday];
+      if (!hours || hours[1] <= hours[0]) continue;
+      const at = timeLabel(hours[0]);
+      opens = offset === 1 ? `tomorrow at ${at}` : `on ${new Intl.DateTimeFormat('en-AU', { timeZone, weekday: 'long' }).format(noon)} at ${at}`;
+    }
+  }
+  return { open: false, opens, message: `Sorry, we're closed for online orders right now. We open again ${opens}.` };
+}
