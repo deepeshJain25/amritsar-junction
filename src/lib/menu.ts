@@ -1,3 +1,4 @@
+import { dietary, type DietaryMark } from '../content/dietary';
 import { menu as printedMenu } from '../content/menu';
 import { sectionCopy } from '../content/menu-sections';
 import { fetchMenu, type ApiMenuItem } from './storefront';
@@ -8,7 +9,10 @@ export interface Dish {
   sku: string;
   name: string;
   desc: string;
+  /** Meat-free: no meat, egg or seafood. Drives the Veg / Non-veg filter. */
   veg: boolean;
+  /** V and GF marks as printed on the restaurant's menu. */
+  marks: DietaryMark[];
   options?: string;
   /** Display price, e.g. "$18.99". Missing when the POS price is zero. */
   price?: string;
@@ -35,17 +39,23 @@ const ORDINALS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'
 const slug = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-// The API has no vegetarian flag yet, so it is worked out from the category and dish name.
-// Replace this with the API's own field as soon as the backend adds one: a wrong "Veg" tag is a dietary risk.
+// The API has no vegetarian flag, so meat-free is worked out from the category and dish name. A dish the printed
+// menu marks V is always vegetarian. Replace this with the API's own field if the backend adds one:
+// a wrong "Veg" filter is a dietary risk.
 const NON_VEG_CATEGORY = /non[\s-]?veg|seafood/i;
-const NON_VEG_WORDS = /\b(chicken|murg|lamb|goat|mutton|keema|fish|prawns?|egg|nuggets?|tangri)\b/i;
-const isVeg = (item: ApiMenuItem, category: string) => !NON_VEG_CATEGORY.test(category) && !NON_VEG_WORDS.test(item.name);
+const NON_VEG_WORDS = /\b(chicken|murga?|lamb|goat|mutton|keema|fish|prawns?|egg|nuggets?|tangri)\b/i;
+const isVeg = (item: ApiMenuItem, category: string, marks: DietaryMark[]) =>
+  marks.includes('V') || (!NON_VEG_CATEGORY.test(category) && !NON_VEG_WORDS.test(item.name));
 
-// The POS puts choices in the name ("Butter Chicken - Bone/Boneless"). Show them as an options tag instead.
-// Names listing what comes together ("Naan Basket - Roti + Naan + …") are left whole.
+// The POS puts choices in the name: "Butter Chicken – Bone / Boneless (Amritsari Style)" or "Seekh Kabab (Lamb / Chicken)".
+// Show them as a choice the customer makes instead. Names listing what comes together ("Dal Tadka + Rice + Roti") are left whole.
 function splitName(name: string): { name: string; options?: string } {
-  const m = name.match(/^(.+?)\s+-\s+([^+]+\/[^+]+)$/);
-  return m ? { name: m[1], options: m[2].split('/').map((s) => s.trim()).join(' · ') } : { name };
+  const opts = (s: string) => s.split('/').map((o) => o.trim()).join(' · ');
+  if (name.includes('+')) return { name };
+  const dash = name.match(/^(.+?)\s+[-–]\s+([^()]+\/[^()]+?)\s*(\([^/()]*\))?$/);
+  if (dash) return { name: [dash[1], dash[3]].filter(Boolean).join(' '), options: opts(dash[2]) };
+  const paren = name.match(/^(.+?)\s*\(([^()]+\/[^()]+)\)$/);
+  return paren ? { name: paren[1], options: opts(paren[2]) } : { name };
 }
 
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -64,12 +74,14 @@ function toDish(item: ApiMenuItem, category: string): Dish {
     .sort((a, b) => a.n - b.n);
   const n = sizes.length ? sizes[0].n : Number(item.price);
   const named = splitName(item.name.trim());
+  const marks = dietary[item.id] ?? [];
   return {
     id: item.id,
     sku: slug(item.name),
     ...named,
     desc: item.description.trim() || printedDesc.get(key(named.name)) || printedDesc.get(key(item.name)) || '',
-    veg: isVeg(item, category),
+    veg: isVeg(item, category, marks),
+    marks,
     price: n > 0 ? (sizes.length > 1 ? `From ${money(n)}` : money(n)) : undefined,
     amount: n > 0 ? n.toFixed(2) : undefined,
     sizes: sizes.length ? sizes.map((s) => ({ id: s.id, name: s.name, price: s.n.toFixed(2) })) : undefined,

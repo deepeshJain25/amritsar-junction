@@ -15,19 +15,22 @@ interface Props {
 }
 
 const { dish, image, alt = '', as: Heading = 'h3' } = Astro.props;
+const MARKS = { V: 'Vegetarian', GF: 'Gluten-free friendly' } as const;
 const item = toCatalogItem(dish, '');
 const tags = [dish.sizes && dish.sizes.length > 1 && dish.sizes.map((s) => `${s.name} $${s.price}`).join(' · '), dish.options].filter(Boolean);
 ---
 
-<li class:list={['menu-card', image && 'menu-card--photo']} data-nonveg={dish.veg ? undefined : ''}>
+<li class:list={['menu-card', image && 'menu-card--photo']} data-diet={dish.veg ? 'veg' : 'nonveg'}>
   {image && <Photo src={image} alt={alt} aspect="4 / 3" radius="lg-top" sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" />}
   <div class="menu-card__body">
     <Heading class="text-heading-md menu-card__name">{dish.name}</Heading>
     {dish.price && <p class="menu-card__price text-tabular">{dish.price}</p>}
     {dish.desc && <p class="text-body-sm menu-card__desc">{dish.desc}</p>}
-    {(dish.veg || tags.length > 0) && (
+    {(dish.marks.length > 0 || tags.length > 0) && (
       <ul class="menu-card__tags" role="list">
-        {dish.veg && <li class="text-meta menu-card__veg">Veg</li>}
+        {dish.marks.map((m) => (
+          <li class="text-meta diet-mark" title={MARKS[m]}><abbr title={MARKS[m]}>{m}</abbr><span class="sr-only"> ({MARKS[m]})</span></li>
+        ))}
         {tags.map((t) => <li class="text-body-sm menu-card__opt">{t}</li>)}
       </ul>
     )}
@@ -64,13 +67,13 @@ const tags = [dish.sizes && dish.sizes.length > 1 && dish.sizes.map((s) => `${s.
   .menu-card__name { grid-area: name; }
   .menu-card__price { grid-area: price; margin: 0; text-align: right; }
   .menu-card__desc { grid-area: desc; color: var(--ink-secondary); }
-  .menu-card__tags { grid-area: tags; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); margin-top: var(--space-1); }
+  .menu-card__tags { grid-area: tags; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin-top: var(--space-1); }
   /* The Add control sits at the bottom right of the card. */
   .menu-card__order { grid-area: order; display: none; justify-content: flex-end; align-self: end; margin-top: var(--space-2); }
   :global(.js) .menu-card__order { display: flex; }
   @media (max-width: 639px) {
     .menu-card__body {
-      /* Price with the Veg tag under it on the left, Add on the right across both rows. */
+      /* Price with the dietary marks under it on the left, Add on the right across both rows. */
       grid-template-areas: "name name" "desc desc" "price order" "tags order";
       align-items: center;
       gap: var(--space-1) var(--space-4);
@@ -83,7 +86,6 @@ const tags = [dish.sizes && dish.sizes.length > 1 && dish.sizes.map((s) => `${s.
     .menu-card__tags { margin-top: 0; }
     .menu-card__order { margin-top: 0; }
   }
-  .menu-card__veg { color: var(--brand-emerald); }
   .menu-card__opt { color: var(--ink-secondary); }
   @media (prefers-reduced-motion: reduce) {
     .menu-card:hover :global(img) { transform: none; }

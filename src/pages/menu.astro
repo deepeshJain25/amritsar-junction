@@ -62,7 +62,7 @@ const menuSchema = {
 <Layout
   nav="overlay"
   title="Menu: Kulcha, Tandoori, Curries & Chaat"
-  description={`Our full menu of ${count} Punjabi dishes with prices: Amritsari kulcha, tandoori, dal makhni, butter chicken, momo, biryani and lassi. Veg dishes marked.`}
+  description={`Our full menu of ${count} Punjabi dishes with prices: Amritsari kulcha, tandoori, dal makhni, butter chicken, momo, biryani and lassi. Vegetarian and gluten-free dishes marked.`}
   crumb="Menu"
   share={kulcha}
   schema={[menuSchema]}
@@ -81,17 +81,26 @@ const menuSchema = {
       <ul class="courses__list" role="list">
         {courses.map(([label, id]) => <li><a class="text-body-sm" href={`#${id}`}>{label}</a></li>)}
       </ul>
-      <label class="courses__veg text-body-sm">
-        <input type="checkbox" data-veg-toggle />
-        <span>Veg only</span>
-      </label>
+      <div class="diet-filter" role="group" aria-label="Show dishes">
+        <button type="button" class="text-body-sm" data-diet-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="text-body-sm" data-diet-filter="veg" aria-pressed="false">Veg</button>
+        <button type="button" class="text-body-sm" data-diet-filter="nonveg" aria-pressed="false">Non-veg</button>
+      </div>
     </div>
   </nav>
+
+  <div class="legend">
+    <p class="container legend__inner text-body-sm">
+      <span><span class="text-meta diet-mark" aria-hidden="true">V</span> Vegetarian</span>
+      <span><span class="text-meta diet-mark" aria-hidden="true">GF</span> Gluten-free friendly</span>
+      <span class="legend__note" data-diet-status aria-live="polite"></span>
+    </p>
+  </div>
 
   {chapters.map((c) => (
     <>
       {strips[c.id] && <IngredientStrip image={strips[c.id]} />}
-      <section class="section chapter" id={c.id} aria-labelledby={`${c.id}-title`} data-all-meat={c.items.every((d) => !d.veg) ? '' : undefined}>
+      <section class="section chapter" id={c.id} aria-labelledby={`${c.id}-title`} data-no-veg={c.items.some((d) => d.veg) ? undefined : ''} data-no-nonveg={c.items.some((d) => !d.veg) ? undefined : ''}>
         <div class="container">
           <SectionOpener eyebrow={c.kicker} title={c.title} standfirst={c.deck} size="md" id={`${c.id}-title`} />
           <MenuGrid>
@@ -105,7 +114,7 @@ const menuSchema = {
   <section class="allergens surface-sunken" aria-labelledby="allergens-title">
     <div class="container allergens__inner">
       <h2 id="allergens-title" class="text-heading-sm">Allergens &amp; dietary notes</h2>
-      <p class="text-body-sm">Please tell us about any allergies when you order. Our kitchen handles nuts, dairy and gluten, so we cannot promise any dish is free of them. Dishes marked <span class="text-meta allergens__veg">Veg</span> are vegetarian. Dishes and availability may change.</p>
+      <p class="text-body-sm">Please tell us about any allergies when you order. Our kitchen handles nuts, dairy and gluten, so we cannot promise any dish is free of them. Dishes marked <span class="text-meta diet-mark">V</span> are vegetarian and <span class="text-meta diet-mark">GF</span> are gluten-free friendly, as printed on our menu. The Veg filter also shows dishes with no meat, egg or seafood that the menu doesn't mark. Dishes and availability may change.</p>
     </div>
   </section>
 
@@ -113,8 +122,19 @@ const menuSchema = {
 </Layout>
 
 <script>
-  const toggle = document.querySelector<HTMLInputElement>('[data-veg-toggle]');
-  toggle?.addEventListener('change', () => document.documentElement.toggleAttribute('data-veg-only', toggle.checked));
+  // All / Veg / Non-veg: sets data-diet on <html>, and the styles below hide the other dishes and any chapter left empty.
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-diet-filter]')];
+  const status = document.querySelector<HTMLElement>('[data-diet-status]');
+  const labels: Record<string, string> = { veg: 'Showing vegetarian dishes', nonveg: 'Showing non-veg dishes' };
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      const diet = b.dataset.dietFilter!;
+      for (const o of buttons) o.setAttribute('aria-pressed', String(o === b));
+      if (diet === 'all') document.documentElement.removeAttribute('data-diet');
+      else document.documentElement.dataset.diet = diet;
+      if (status) status.textContent = labels[diet] ?? '';
+    });
+  }
 </script>
 
 <style>
@@ -127,15 +147,23 @@ const menuSchema = {
   .courses__list a:hover { text-decoration-color: var(--ctx-ornament); }
   @media (min-width: 1024px) { .courses__list { mask-image: none; } }
   /* The filter needs JavaScript, so it only shows when JavaScript runs. */
-  .courses__veg { display: none; flex: none; align-items: center; gap: var(--space-2); min-height: var(--touch-target); font-weight: var(--weight-medium); cursor: pointer; }
-  :global(.js) .courses__veg { display: inline-flex; }
-  .courses__veg input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand-emerald); }
+  .diet-filter { display: none; flex: none; padding: 3px; border: 1px solid var(--line-primary); border-radius: 999px; background: var(--surface-raised); }
+  :global(.js) .diet-filter { display: inline-flex; }
+  .diet-filter button { min-height: 38px; padding: 0 var(--space-3); border: 0; border-radius: 999px; background: none; color: var(--ctx-ink); font-weight: var(--weight-medium); cursor: pointer; white-space: nowrap; }
+  .diet-filter button[aria-pressed='true'] { background: var(--brand-emerald); color: #fff; }
+  .diet-filter button:focus-visible { outline: 2px solid var(--brand-gold-deep); outline-offset: 1px; }
+  .legend { border-bottom: 1px solid var(--line-primary); }
+  .legend__inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding-block: var(--space-3); color: var(--ink-secondary); }
+  .legend__inner > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .legend__note:empty { display: none; }
+  .legend__note { color: var(--brand-emerald); font-weight: var(--weight-medium); }
   /* html already pads anchor jumps by the nav's height; this adds the course bar's. */
   .chapter { scroll-margin-top: 52px; }
   .chapter + .chapter { padding-top: 0; }
   .allergens { padding-block: var(--space-8); }
   .allergens__inner { display: grid; gap: var(--space-3); max-width: 760px; text-align: center; justify-items: center; }
-  .allergens__veg { color: var(--brand-emerald); }
-  :global(html[data-veg-only] [data-nonveg]),
-  :global(html[data-veg-only] [data-all-meat]) { display: none; }
+  :global(html[data-diet='veg'] [data-diet='nonveg']),
+  :global(html[data-diet='veg'] [data-no-veg]),
+  :global(html[data-diet='nonveg'] [data-diet='veg']),
+  :global(html[data-diet='nonveg'] [data-no-nonveg]) { display: none; }
 </style>

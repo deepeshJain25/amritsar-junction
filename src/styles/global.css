@@ -270,3 +270,7 @@ textarea.input { min-height: 128px; resize: vertical; }
   [data-reveal] { transition: none; }
   .reveal-ready [data-reveal]:not(.is-revealed) { opacity: 1; transform: none; }
 }
+
+/* Dietary marks (V, GF), boxed like on the printed menu. Used on dish cards and in the menu's legend. */
+.diet-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 2.1em; padding: 0.1em 0.4em; border: 1px solid var(--brand-gold-deep); border-radius: var(--radius-sm); color: var(--brand-emerald); line-height: 1.3; }
+.diet-mark abbr { text-decoration: none; }

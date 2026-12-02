@@ -25,6 +25,7 @@ export const GET: APIRoute = async () => {
         sizes: (d.sizes ?? []).map((s) => ({ name: s.name, price: Number(s.price) })),
         options: d.options ? d.options.split(' · ') : [],
         vegetarian: d.veg,
+        marks: d.marks,
         purchasable: d.purchasable,
       })),
     })),
