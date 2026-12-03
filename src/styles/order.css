@@ -156,6 +156,57 @@
   .order-toast__short { display: inline; }
   /* The full text stays for screen readers only. */
   .order-toast__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* With the basket bar up, the toast (now only the "closed" note on phones) sits above it. */
+  html.has-cart-bar .order-toast { bottom: calc(var(--cart-bar-offset) + var(--space-3) + env(safe-area-inset-bottom)); }
+}
+
+/* Basket bar: phones only, pinned to the bottom while the basket has something in it.
+   Count and total on the left, "View basket" on the right; a plain link to /cart. */
+.cart-bar { display: none; }
+@media (max-width: 767px) {
+  :root { --cart-bar-height: 60px; }
+  html.has-cart-bar { --cart-bar-offset: calc(var(--cart-bar-height) + var(--space-3)); }
+  /* Keeps the end of the page (footer, last dishes) clear of the bar. */
+  html.has-cart-bar body { padding-bottom: calc(var(--cart-bar-height) + env(safe-area-inset-bottom)); }
+
+  .cart-bar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: calc(var(--cart-bar-height) + env(safe-area-inset-bottom));
+    padding: 0 var(--space-5) env(safe-area-inset-bottom);
+    box-shadow: var(--elev-2);
+    color: var(--ink-on-inverse);
+    text-decoration: none;
+    /* Hidden: fully below the screen, shadow included. */
+    translate: 0 calc(100% + var(--space-7));
+    transition: translate var(--duration-slow) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+  }
+  .cart-bar[hidden] { display: none; }
+  .cart-bar.is-shown { translate: 0 0; }
+  .cart-bar:active { background: var(--surface-inverse-warm-deep); }
+  .cart-bar:focus-visible { outline: var(--focus-ring-width) solid var(--state-focus); outline-offset: -4px; }
+  .cart-bar__summary { display: flex; align-items: baseline; gap: var(--space-2); }
+  .cart-bar__count { font-weight: var(--weight-medium); }
+  .cart-bar__count::after { content: "·"; margin-left: var(--space-2); color: var(--ink-on-inverse-muted); }
+  .cart-bar__total { font-weight: var(--weight-medium); }
+  .cart-bar__action { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-medium); letter-spacing: 0.04em; }
+
+  /* Each add: a small lift, so the bar visibly answers the tap. */
+  .cart-bar.is-bumped { animation: cart-bar-bump var(--duration-slow) var(--ease-out); }
+  @keyframes cart-bar-bump {
+    40% { translate: 0 calc(-1 * var(--space-2)); }
+    100% { translate: 0 0; }
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .cart-bar, .cart-bar.is-shown { translate: 0 0; }
+  .cart-bar:not(.is-shown) { visibility: hidden; }
+  .cart-bar.is-bumped { animation: none; }
 }
 .order-toast.is-shown { translate: -50% 0; opacity: 1; pointer-events: auto; }
 .order-toast:has(.order-toast__closed) { padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); white-space: normal; }

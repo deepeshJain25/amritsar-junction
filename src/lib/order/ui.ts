@@ -100,8 +100,45 @@ function showClosed(message: string) {
   track('cart_add_closed', {});
 }
 
+/* Basket bar (phones): pinned to the bottom while the basket has something in it. */
+
+const bar = document.querySelector<HTMLAnchorElement>('[data-cart-bar]');
+const barCount = bar?.querySelector<HTMLElement>('[data-cart-bar-count]');
+const barTotal = bar?.querySelector<HTMLElement>('[data-cart-bar-total]');
+const barLive = bar?.querySelector<HTMLElement>('[data-cart-bar-live]');
+const onBasketPage = () => location.pathname.startsWith('/cart') || location.pathname.startsWith('/checkout');
+let barShown = false;
+
+function updateBar(c: cart.Cart) {
+  if (!bar || !barCount || !barTotal) return;
+  const n = cart.count(c);
+  const total = money(cart.subtotal(c));
+  const show = n > 0 && !onBasketPage();
+  bar.hidden = false;
+  barCount.textContent = `${n} ${n === 1 ? 'item' : 'items'}`;
+  barTotal.textContent = total;
+  bar.setAttribute('aria-label', `View basket, ${n} ${n === 1 ? 'item' : 'items'}, ${total}`);
+  bar.classList.toggle('is-shown', show);
+  bar.toggleAttribute('inert', !show);
+  // Lifts the page (and the menu's floating button) clear of the bar.
+  document.documentElement.classList.toggle('has-cart-bar', show);
+  barShown = show;
+}
+
+/** A dish went in: the bar gives a small nudge, and screen readers hear what was added. */
+function notifyBar(text: string) {
+  if (!bar) return;
+  if (barLive) barLive.textContent = text;
+  bar.classList.remove('is-bumped');
+  void bar.offsetWidth; // restart the animation
+  if (barShown) bar.classList.add('is-bumped');
+}
+
 function added(item: CardItem, labels: string[], qty: number, unitPrice: number) {
-  showToast(`${item.name}${labels.length ? ` (${labels.join(', ')})` : ''} added`);
+  const text = `${item.name}${labels.length ? ` (${labels.join(', ')})` : ''} added`;
+  // Phones have the basket bar; wider screens keep the toast.
+  if (!isDesktop() && bar) notifyBar(text);
+  else showToast(text);
   track('cart_item_added', { sku: item.sku, variant: labels.join(' / ') || undefined, qty, unit_price: unitPrice / 100 });
 }
 
@@ -234,6 +271,7 @@ document.addEventListener('click', (e) => {
 
 function renderAll(c: cart.Cart) {
   updateBadges(c);
+  updateBar(c);
   cards.forEach((card) => renderCard(card, c));
 }
 
