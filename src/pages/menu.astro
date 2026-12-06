@@ -81,6 +81,11 @@ const menuSchema = {
       <ul class="courses__list" role="list">
         {courses.map(([label, id]) => <li><a class="text-body-sm" href={`#${id}`}>{label}</a></li>)}
       </ul>
+      {/* 768px and up: every chapter, in the same list the phone's Menu button opens. Needs JavaScript. */}
+      <button type="button" class="courses__all text-body-sm" aria-haspopup="dialog" aria-controls="chapters-sheet" data-chapters-open>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+        All chapters
+      </button>
       <div class="diet-filter" role="group" aria-label="Show dishes">
         <button type="button" class="text-body-sm" data-diet-filter="all" aria-pressed="true">All</button>
         <button type="button" class="text-body-sm" data-diet-filter="veg" aria-pressed="false">Veg</button>
@@ -104,7 +109,7 @@ const menuSchema = {
         <div class="container">
           <div class="chapter__head">
             <SectionOpener eyebrow={c.kicker} title={c.title} standfirst={c.deck} size="md" id={`${c.id}-title`} />
-            {/* Phones: fold a chapter away. Needs JavaScript, so it only shows when JavaScript runs. */}
+            {/* Fold a chapter away. Needs JavaScript, so it only shows when JavaScript runs. */}
             <button class="chapter__toggle" type="button" aria-expanded="true" aria-controls={`${c.id}-dishes`} data-chapter-toggle>
               <span class="sr-only">Show or hide {c.title}</span>
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6" /></svg>
@@ -129,7 +134,7 @@ const menuSchema = {
 
   <VisitBlock />
 
-  {/* Phones: a floating Menu button that opens every chapter in a bottom sheet, with dish counts. */}
+  {/* Every chapter with its dish count: a bottom sheet from the floating Menu button on phones, a panel from "All chapters" from 768px. */}
   <button class="menu-fab" type="button" aria-haspopup="dialog" aria-controls="chapters-sheet" data-menu-fab hidden>
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
       <path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v6a2 2 0 0 0 2 2h0M9 3v6a2 2 0 0 1-2 2h0M17 21V3c-2 1-3.5 3.5-3.5 7v4H17" />
@@ -173,7 +178,7 @@ const menuSchema = {
     });
   }
 
-  /* ── Phones: collapsible chapters, floating Menu button and the chapters sheet ── */
+  /* ── Collapsible chapters, and the chapters list (Menu button on phones, "All chapters" from 768px) ── */
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   function setOpen(section: HTMLElement, open: boolean) {
@@ -194,6 +199,7 @@ const menuSchema = {
 
   if (fab && sheet) {
     fab.hidden = false;
+    const opener = document.querySelector<HTMLButtonElement>('[data-chapters-open]');
 
     // The button appears once the hero has scrolled away.
     if (hero) {
@@ -225,14 +231,16 @@ const menuSchema = {
     );
     document.querySelectorAll('[data-chapter]').forEach((s) => io.observe(s));
 
-    fab.addEventListener('click', () => {
+    const openSheet = () => {
       syncCounts();
       for (const row of rows) row.querySelector('button')!.toggleAttribute('aria-current', row.dataset.chapterRow === current);
       sheet.showModal();
       const here = sheet.querySelector<HTMLElement>('[aria-current]');
       here?.scrollIntoView({ block: 'center' });
       (here ?? sheet.querySelector<HTMLElement>('[data-jump]'))?.focus();
-    });
+    };
+    fab.addEventListener('click', openSheet);
+    opener?.addEventListener('click', openSheet);
 
     sheet.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
@@ -279,16 +287,118 @@ const menuSchema = {
   .chapter + .chapter { padding-top: 0; }
   .allergens { padding-block: var(--space-8); }
   .allergens__inner { display: grid; gap: var(--space-3); max-width: 760px; text-align: center; justify-items: center; }
-  /* ── Phones only (under 768px); desktop is unchanged ── */
-
-  /* Collapse chevron: hidden on desktop and without JavaScript. */
+  /* ── Collapsible chapters (every width) ── */
   .chapter__head { position: relative; }
+  /* The chevron needs JavaScript, so it is hidden without it. */
   .chapter__toggle { display: none; }
+  :global(.js) .chapter__toggle {
+    position: absolute;
+    top: 0;
+    right: calc(-1 * var(--space-3));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--ctx-ink);
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  :global(.js) .chapter__toggle:hover { background: var(--brand-gold-tint); }
+  .chapter__toggle:focus-visible { outline: var(--focus-ring-width) solid var(--state-focus); outline-offset: var(--focus-ring-offset); }
+  .chapter__toggle svg { transition: rotate var(--duration-base) var(--ease-out); }
+  .chapter__toggle[aria-expanded='false'] svg { rotate: 180deg; }
+  :global(.js) .chapter__head :global(.opener) { padding-right: var(--touch-target); }
+  /* Folded: just the eyebrow and title, close together. */
+  .chapter[data-collapsed] .chapter__dishes,
+  .chapter[data-collapsed] :global(.opener__standfirst),
+  .chapter[data-collapsed] :global(.opener__divider) { display: none; }
+  .chapter[data-collapsed] :global(.opener) { margin-bottom: 0; }
+  .chapter[data-collapsed] { padding-bottom: var(--space-6); }
 
-  /* Floating Menu button and its sheet: phones only. */
+  /* ── The chapters list: shared by the phone's bottom sheet and the panel from 768px ── */
   .menu-fab,
-  .chapters-sheet { display: none; }
+  .chapters-sheet,
+  .courses__all { display: none; }
+  .chapters-sheet {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: var(--elev-2);
+    color: var(--ctx-ink);
+    flex-direction: column;
+  }
+  .chapters-sheet::backdrop { background: var(--scrim-backdrop); }
+  .chapters-sheet__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-6) var(--space-6) var(--space-4);
+    border-bottom: 1px solid var(--line-primary);
+  }
+  .chapters-sheet__head .eyebrow { margin-bottom: var(--space-1); }
+  .chapters-sheet__close {
+    flex: none;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--ctx-ink);
+    font-size: 1.75rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .chapters-sheet__close:hover { background: var(--brand-gold-tint); }
+  /* A visible scrollbar, so it's clear the list goes on. */
+  .chapters-sheet__list {
+    margin: 0;
+    padding: var(--space-2) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ctx-ornament) transparent;
+  }
+  .chapters-sheet__list::-webkit-scrollbar { width: 4px; }
+  .chapters-sheet__list::-webkit-scrollbar-thumb { background: var(--ctx-ornament); border-radius: var(--radius-pill); }
+  .chapters-sheet__list li[hidden] { display: none; }
+  .chapters-sheet__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    width: 100%;
+    min-height: 52px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--ctx-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .chapters-sheet__item:hover { background: var(--brand-gold-tint); }
+  .chapters-sheet__item[aria-current] { color: var(--brand-maroon); font-weight: var(--weight-medium); }
+  .chapters-sheet__item[aria-current] .chapters-sheet__name::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 var(--space-2) 2px 0;
+    background: var(--ctx-ornament);
+    rotate: 45deg;
+  }
+  .chapters-sheet__item:focus-visible { outline: var(--focus-ring-width) solid var(--state-focus); outline-offset: -2px; }
+  .chapters-sheet__count { flex: none; color: var(--ctx-ink-muted); }
 
+  /* ── Phones (under 768px): filter-only sticky bar, floating Menu button, bottom sheet ── */
   @media (max-width: 767px) {
     /* The sticky bar keeps only the All / Veg / Non-veg toggle, full width; chapters move to the Menu sheet. */
     .courses__list { display: none; }
@@ -297,32 +407,6 @@ const menuSchema = {
     .chapter { scroll-margin-top: calc(var(--touch-target) + var(--space-5)); }
     :global(.js) .diet-filter { display: flex; flex: 1; }
     .diet-filter button { flex: 1; min-height: var(--touch-target); }
-
-    :global(.js) .chapter__toggle {
-      position: absolute;
-      top: 0;
-      right: calc(-1 * var(--space-3));
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: var(--touch-target);
-      height: var(--touch-target);
-      padding: 0;
-      border: 0;
-      border-radius: var(--radius-pill);
-      background: none;
-      color: var(--ctx-ink);
-      cursor: pointer;
-    }
-    .chapter__toggle svg { transition: rotate var(--duration-base) var(--ease-out); }
-    .chapter__toggle[aria-expanded='false'] svg { rotate: 180deg; }
-    .chapter__head :global(.opener) { padding-right: var(--touch-target); }
-    /* Folded: just the eyebrow and title, close together. */
-    .chapter[data-collapsed] .chapter__dishes,
-    .chapter[data-collapsed] :global(.opener__standfirst),
-    .chapter[data-collapsed] :global(.opener__divider) { display: none; }
-    .chapter[data-collapsed] :global(.opener) { margin-bottom: 0; }
-    .chapter[data-collapsed] { padding-bottom: var(--space-6); }
 
     /* Floating Menu button: bottom right, above the basket bar when it shows. */
     .menu-fab {
@@ -359,20 +443,14 @@ const menuSchema = {
     .menu-fab:focus-visible { outline: var(--focus-ring-width) solid var(--state-focus); outline-offset: var(--focus-ring-offset); }
     .menu-fab .text-meta { font-size: 0.6875rem; letter-spacing: 0.14em; }
 
-    /* Chapters sheet: a beige bottom sheet, like the size and style chooser. */
+    /* A beige bottom sheet, like the size and style chooser. */
     .chapters-sheet {
       position: fixed;
       inset: auto 0 0 0;
       width: 100%;
       max-width: none;
       max-height: 75dvh;
-      margin: 0;
-      padding: 0;
-      border: 0;
       border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-      box-shadow: var(--elev-2);
-      color: var(--ctx-ink);
-      flex-direction: column;
       transform: translateY(100%);
       transition:
         transform var(--duration-slow) var(--ease-in-out),
@@ -381,74 +459,55 @@ const menuSchema = {
     }
     .chapters-sheet[open] { display: flex; transform: none; }
     @starting-style { .chapters-sheet[open] { transform: translateY(100%); } }
-    .chapters-sheet::backdrop { background: var(--scrim-backdrop); }
-    .chapters-sheet__head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: var(--space-4);
-      padding: var(--space-6) var(--space-6) var(--space-4);
-      border-bottom: 1px solid var(--line-primary);
-    }
-    .chapters-sheet__head .eyebrow { margin-bottom: var(--space-1); }
-    .chapters-sheet__close {
-      flex: none;
-      width: var(--touch-target);
-      height: var(--touch-target);
-      margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0 0;
-      border: 0;
-      background: none;
-      color: var(--ctx-ink);
-      font-size: 1.75rem;
-      line-height: 1;
-      cursor: pointer;
-    }
-    /* A visible scrollbar, so it's clear the list goes on. */
-    .chapters-sheet__list {
-      margin: 0;
-      padding: var(--space-2) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom));
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      scrollbar-width: thin;
-      scrollbar-color: var(--ctx-ornament) transparent;
-    }
-    .chapters-sheet__list::-webkit-scrollbar { width: 4px; }
-    .chapters-sheet__list::-webkit-scrollbar-thumb { background: var(--ctx-ornament); border-radius: var(--radius-pill); }
-    .chapters-sheet__list li[hidden] { display: none; }
-    .chapters-sheet__item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-4);
-      width: 100%;
-      min-height: 52px;
-      padding: 0 var(--space-3);
-      border: 0;
-      border-radius: var(--radius-md);
-      background: none;
-      color: var(--ctx-ink);
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-    }
-    .chapters-sheet__item:hover { background: var(--brand-gold-tint); }
-    .chapters-sheet__item[aria-current] { color: var(--brand-maroon); font-weight: var(--weight-medium); }
-    .chapters-sheet__item[aria-current] .chapters-sheet__name::before {
-      content: "";
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      margin: 0 var(--space-2) 2px 0;
-      background: var(--ctx-ornament);
-      rotate: 45deg;
-    }
-    .chapters-sheet__item:focus-visible { outline: var(--focus-ring-width) solid var(--state-focus); outline-offset: -2px; }
-    .chapters-sheet__count { flex: none; color: var(--ctx-ink-muted); }
   }
 
-  @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-    .chapters-sheet, .chapters-sheet[open] { transform: none; }
-    @starting-style { .chapters-sheet[open] { transform: none; } }
+  /* ── 768px and up: course links stay; "All chapters" opens the list as a centred panel ── */
+  @media (min-width: 768px) {
+    :global(.js) .courses__all {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: 38px;
+      padding: 0 var(--space-4);
+      border: 1px solid var(--line-primary);
+      border-radius: 999px;
+      background: var(--surface-raised);
+      color: var(--ctx-ink);
+      font-weight: var(--weight-medium);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+    }
+    .courses__all:hover { background: var(--brand-gold-tint); border-color: var(--brand-gold); }
+    .courses__all:focus-visible { outline: var(--focus-ring-width) solid var(--state-focus); outline-offset: var(--focus-ring-offset); }
+
+    .chapters-sheet {
+      position: fixed;
+      inset: 0;
+      width: min(640px, calc(100vw - 2 * var(--space-6)));
+      max-width: none;
+      max-height: min(80dvh, 720px);
+      margin: auto;
+      border-radius: var(--radius-xl);
+      opacity: 0;
+      scale: 0.97;
+      transition:
+        opacity var(--duration-base) var(--ease-out),
+        scale var(--duration-base) var(--ease-out),
+        overlay var(--duration-base) allow-discrete,
+        display var(--duration-base) allow-discrete;
+    }
+    .chapters-sheet[open] { display: flex; opacity: 1; scale: 1; }
+    @starting-style { .chapters-sheet[open] { opacity: 0; scale: 0.97; } }
+    /* Two columns of chapters, read down then across. */
+    .chapters-sheet__list { column-count: 2; column-gap: var(--space-4); padding-bottom: var(--space-5); }
+    .chapters-sheet__list li { break-inside: avoid; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chapters-sheet, .chapters-sheet[open] { transform: none; scale: 1; transition: none; }
+    @starting-style { .chapters-sheet[open] { transform: none; opacity: 1; scale: 1; } }
     .menu-fab { translate: 0 0; }
   }
 

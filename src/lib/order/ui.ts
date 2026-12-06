@@ -100,7 +100,7 @@ function showClosed(message: string) {
   track('cart_add_closed', {});
 }
 
-/* Basket bar (phones): pinned to the bottom while the basket has something in it. */
+/* Basket bar: pinned to the bottom on phones, a pill at the bottom right from 768px, while the basket has something in it. */
 
 const bar = document.querySelector<HTMLAnchorElement>('[data-cart-bar]');
 const barCount = bar?.querySelector<HTMLElement>('[data-cart-bar-count]');
@@ -128,7 +128,7 @@ function updateBar(c: cart.Cart) {
 /** A dish went in: the bar gives a small nudge, and screen readers hear what was added. */
 function notifyBar(text: string) {
   if (!bar) return;
-  if (barLive) barLive.textContent = text;
+  if (barLive && text) barLive.textContent = text;
   bar.classList.remove('is-bumped');
   void bar.offsetWidth; // restart the animation
   if (barShown) bar.classList.add('is-bumped');
@@ -136,9 +136,12 @@ function notifyBar(text: string) {
 
 function added(item: CardItem, labels: string[], qty: number, unitPrice: number) {
   const text = `${item.name}${labels.length ? ` (${labels.join(', ')})` : ''} added`;
-  // Phones have the basket bar; wider screens keep the toast.
+  // Phones have the basket bar instead of the toast; wider screens keep the toast, and the pill gives its nudge too.
   if (!isDesktop() && bar) notifyBar(text);
-  else showToast(text);
+  else {
+    showToast(text);
+    notifyBar('');
+  }
   track('cart_item_added', { sku: item.sku, variant: labels.join(' / ') || undefined, qty, unit_price: unitPrice / 100 });
 }
 

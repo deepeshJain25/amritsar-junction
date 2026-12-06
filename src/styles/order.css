@@ -160,7 +160,7 @@
   html.has-cart-bar .order-toast { bottom: calc(var(--cart-bar-offset) + var(--space-3) + env(safe-area-inset-bottom)); }
 }
 
-/* Basket bar: phones only, pinned to the bottom while the basket has something in it.
+/* Basket bar: on phones, pinned along the bottom while the basket has something in it (a pill from 768px, below).
    Count and total on the left, "View basket" on the right; a plain link to /cart. */
 .cart-bar { display: none; }
 @media (max-width: 767px) {
@@ -206,6 +206,65 @@
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   .cart-bar, .cart-bar.is-shown { translate: 0 0; }
   .cart-bar:not(.is-shown) { visibility: hidden; }
+  .cart-bar.is-bumped { animation: none; }
+}
+/* 768px and up: the same basket summary as a compact pill at the bottom right. It opens the cart drawer
+   (data-cart-open), and the "added" toast still shows, lifted clear of the pill. */
+@media (min-width: 768px) {
+  :root { --cart-bar-height: 56px; }
+  html.has-cart-bar { --cart-bar-offset: calc(var(--cart-bar-height) + var(--space-3)); }
+  html.has-cart-bar .order-toast { bottom: calc(var(--cart-bar-offset) + var(--space-5) + env(safe-area-inset-bottom)); }
+  /* Keeps the end of the page clear of the pill. */
+  html.has-cart-bar body { padding-bottom: calc(var(--cart-bar-height) + var(--space-6)); }
+
+  .cart-bar {
+    position: fixed;
+    right: var(--space-6);
+    bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    min-height: var(--cart-bar-height);
+    padding: 0 var(--space-2) 0 var(--space-5);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--elev-2);
+    color: var(--ink-on-inverse);
+    text-decoration: none;
+    opacity: 0;
+    translate: 0 calc(100% + var(--space-6));
+    pointer-events: none;
+    transition: translate var(--duration-slow) var(--ease-out), opacity var(--duration-slow) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+  }
+  .cart-bar[hidden] { display: none; }
+  .cart-bar.is-shown { opacity: 1; translate: 0 0; pointer-events: auto; }
+  .cart-bar:focus-visible { outline: var(--focus-ring-width) solid var(--state-focus); outline-offset: var(--focus-ring-offset); }
+  .cart-bar__summary { display: flex; align-items: baseline; gap: var(--space-2); }
+  .cart-bar__count { font-weight: var(--weight-medium); }
+  .cart-bar__count::after { content: "·"; margin-left: var(--space-2); color: var(--ink-on-inverse-muted); }
+  .cart-bar__total { font-weight: var(--weight-medium); }
+  .cart-bar__action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 40px;
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--surface-inverse-warm-deep);
+    font-weight: var(--weight-medium);
+    letter-spacing: 0.04em;
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  .cart-bar:hover .cart-bar__action { background: var(--brand-gold-deep); }
+
+  .cart-bar.is-bumped { animation: cart-bar-bump-desk var(--duration-slow) var(--ease-out); }
+  @keyframes cart-bar-bump-desk {
+    40% { translate: 0 calc(-1 * var(--space-2)); }
+    100% { translate: 0 0; }
+  }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
+  .cart-bar, .cart-bar.is-shown { translate: 0 0; }
   .cart-bar.is-bumped { animation: none; }
 }
 .order-toast.is-shown { translate: -50% 0; opacity: 1; pointer-events: auto; }
