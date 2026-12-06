@@ -275,7 +275,10 @@ const menuSchema = {
   .diet-filter { display: none; flex: none; padding: 3px; border: 1px solid var(--line-primary); border-radius: 999px; background: var(--surface-raised); }
   :global(.js) .diet-filter { display: inline-flex; }
   .diet-filter button { min-height: 38px; padding: 0 var(--space-3); border: 0; border-radius: 999px; background: none; color: var(--ctx-ink); font-weight: var(--weight-medium); cursor: pointer; white-space: nowrap; }
-  .diet-filter button[aria-pressed='true'] { background: var(--brand-emerald); color: #fff; }
+  /* The selected choice takes its own colour: All yellow, Veg green, Non-veg red. */
+  .diet-filter button[aria-pressed='true'] { background: #E2B13C; color: var(--ink-primary); }
+  .diet-filter button[data-diet-filter='veg'][aria-pressed='true'] { background: #2F7A4A; color: #fff; }
+  .diet-filter button[data-diet-filter='nonveg'][aria-pressed='true'] { background: #B3261E; color: #fff; }
   .diet-filter button:focus-visible { outline: 2px solid var(--brand-gold-deep); outline-offset: 1px; }
   .legend { border-bottom: 1px solid var(--line-primary); }
   .legend__inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding-block: var(--space-3); color: var(--ink-secondary); }
