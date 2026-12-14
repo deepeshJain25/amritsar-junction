@@ -10,7 +10,7 @@ export interface Suburb {
 export const ordering = {
   timeZone: 'Australia/Sydney',
   /**
-   * Online ordering hours by weekday, 0 = Sunday: [open, close], set by the restaurant (30 Nov 2026).
+   * Online ordering hours by weekday, 0 = Sunday: [open, close], set by the restaurant (30 Nov 2026; Thursday changed 15 Dec 2026).
    * Outside these hours the Add buttons, basket and checkout say we're closed and when we open next.
    * Sunday's closing time was written as "10:00 to PM"; 11pm is assumed, like the other days.
    */
@@ -19,7 +19,7 @@ export const ordering = {
     1: [15 * 60, 23 * 60],
     2: [15 * 60, 23 * 60],
     3: [15 * 60, 23 * 60],
-    4: [12 * 60, 23 * 60],
+    4: [15 * 60, 23 * 60],
     5: [12 * 60, 23 * 60],
     6: [10 * 60, 23 * 60],
   } as Record<number, [number, number]>,
